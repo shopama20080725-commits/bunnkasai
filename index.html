@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>文化祭注文アプリ</title>
+</head>
+<body>
+
+<h2>注文（レジ）</h2>
+<button onclick="quickOrder('たこ焼き')">たこ焼き</button>
+<button onclick="quickOrder('大学芋')">大学芋</button>
+
+<h2>厨房（注文一覧）</h2>
+<ul id="orders"></ul>
+
+<!-- 音 -->
+<audio id="sound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+// 🔴ここ自分のに変える
+const firebaseConfig = {
+  apiKey: "ここ",
+  authDomain: "ここ",
+  projectId: "ここ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// 注文番号生成
+async function getNextOrderNumber() {
+  const snapshot = await getDocs(collection(db, "orders"));
+  return snapshot.size + 1;
+}
+
+// ワンタップ注文
+window.quickOrder = async function(item) {
+  const orderNumber = await getNextOrderNumber();
+
+  await addDoc(collection(db, "orders"), {
+    item: item,
+    qty: 1,
+    orderNumber: orderNumber,
+    status: "未対応",
+    time: Date.now()
+  });
+};
+
+// リアルタイム更新
+onSnapshot(collection(db, "orders"), (snapshot) => {
+  const list = document.getElementById("orders");
+  list.innerHTML = "";
+
+  // 🔔 新規注文で音
+  document.getElementById("sound").play();
+
+  snapshot.forEach((docItem) => {
+    const data = docItem.data();
+
+    const li = document.createElement("li");
+
+    let color = "";
+    if (data.status === "未対応") color = "red";
+    if (data.status === "調理中") color = "orange";
+    if (data.status === "完成") color = "green";
+
+    li.innerHTML = `
+      <b style="color:${color}">#${data.orderNumber}</b> 
+      ${data.item} 
+      [${data.status}]
+      <button onclick="startCooking('${docItem.id}')">調理中</button>
+      <button onclick="completeOrder('${docItem.id}')">完成</button>
+    `;
+
+    list.appendChild(li);
+  });
+});
+
+// ステータス変更
+window.startCooking = async function(id) {
+  await updateDoc(doc(db, "orders", id), {
+    status: "調理中"
+  });
+};
+
+window.completeOrder = async function(id) {
+  await deleteDoc(doc(db, "orders", id));
+};
+
+</script>
+
+</body>
+</html>
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyByx0AuOBzhLeXwW_vchi8mVTAIg4GSuZM",
+    authDomain: "school-festival-order-54fc0.firebaseapp.com",
+    projectId: "school-festival-order-54fc0",
+    storageBucket: "school-festival-order-54fc0.firebasestorage.app",
+    messagingSenderId: "959796407642",
+    appId: "1:959796407642:web:eb9fa1e925139b8a901763",
+    measurementId: "G-VGFKHRXT1N"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
